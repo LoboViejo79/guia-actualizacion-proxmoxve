@@ -1,0 +1,113 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src https://www.proxmox.com; style-src 'unsafe-inline'; script-src 'unsafe-inline'; connect-src 'none'; base-uri 'none'; form-action 'none'">
+<title>Actualizar Proxmox VE 9.2 a 9.3</title>
+<style>
+:root{color-scheme:dark;--bg:#081221;--panel:#101e31;--line:#2a405a;--text:#f0f6ff;--muted:#b5c6dc;--cyan:#77e0ff;--green:#8bf0bf}
+*{box-sizing:border-box}html{scroll-behavior:smooth}body{margin:0;background:var(--bg);color:var(--text);font:1rem/1.65 system-ui,sans-serif}a{color:var(--cyan)}button,textarea{font:inherit}button{cursor:pointer;border:1px solid #436885;border-radius:8px;background:#17324b;color:var(--text);padding:.45rem .8rem}button:hover{background:#234964}a:focus-visible,button:focus-visible,textarea:focus-visible{outline:3px solid var(--cyan);outline-offset:3px}.wrap{width:min(1110px,calc(100% - 2rem));margin:auto}
+header{border-bottom:1px solid var(--line);background:radial-gradient(ellipse at 80% 0,#173d59,transparent 65%),linear-gradient(135deg,#101e32,#0b1525);padding:1.3rem 0 2.8rem}.top{display:flex;justify-content:space-between;align-items:center;gap:1rem;color:var(--muted);flex-wrap:wrap}.logo{display:block;width:140px;max-width:100%;height:auto}.hero{padding-top:2rem}h1,h2,h3{line-height:1.15;margin:0}h1{font-size:clamp(2.65rem,7vw,5.5rem);letter-spacing:-.065em}h1 span{color:var(--cyan)}.hero p{max-width:60ch;color:var(--muted);font-size:1.15rem}.cta{display:inline-block;margin-top:.4rem;background:var(--cyan);color:#081221;border-radius:8px;padding:.55rem 1rem;font-weight:750;text-decoration:none}.layout{display:grid;grid-template-columns:210px minmax(0,1fr);gap:2rem;align-items:start;padding:2rem 0}nav{position:sticky;top:1rem;border:1px solid var(--line);border-radius:12px;padding:1rem;background:var(--panel)}nav a{display:block;text-decoration:none;padding:.35rem 0}section{scroll-margin-top:1rem;margin-bottom:2.6rem}h2{font-size:1.75rem}h2 span{color:var(--cyan);margin-right:.25rem}h3{font-size:1.13rem}p,li,label{color:var(--muted)}article{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:1rem;margin-top:.8rem}article p{margin:.6rem 0}.terminal{display:flex;flex-wrap:wrap;align-items:start;gap:.5rem;border:1px solid var(--line);border-radius:8px;background:#07101d;padding:.55rem}.terminal pre{flex:1;min-width:min(230px,100%);margin:0;padding:.24rem .25rem;color:var(--green);overflow:auto}.terminal button{margin-left:auto}code,pre,textarea{font-family:ui-monospace,monospace}code{overflow-wrap:anywhere}label{display:block;font-weight:650;margin-bottom:.25rem}textarea{width:100%;min-height:12rem;padding:.65rem;border:1px solid #46627e;border-radius:8px;background:#07101d;color:var(--text);resize:vertical}#status{position:fixed;bottom:1rem;right:1rem;max-width:calc(100% - 2rem);margin:0;color:var(--text);background:#17324b;border:1px solid var(--line);border-radius:8px;padding:.5rem 1rem}#status:empty{display:none}.skip{position:absolute;left:-999px}.skip:focus{left:1rem;top:1rem;background:var(--bg);padding:.5rem}footer{border-top:1px solid var(--line);padding:1rem 0;color:var(--muted)}
+@media(max-width:720px){.layout,nav{position:static;display:flex;flex-wrap:wrap;gap:.2rem .85rem}nav strong{width:100%}}
+@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
+</style>
+</head>
+<body>
+<a class="skip" href="#preparar">Saltar a la guía</a>
+<header><div class="wrap">
+<div class="top"><strong>▣ Guía comunitaria de infraestructura</strong><a href="https://www.proxmox.com/" aria-label="Sitio oficial de Proxmox"><img class="logo" src="https://www.proxmox.com/images/proxmox/logos/mediakit-proxmox-server-solutions-logos-light.svg" alt="Proxmox"></a></div>
+<div class="hero"><h1>Actualizar Proxmox VE<br><span>9.2 → 9.3</span></h1><p>Prepará el nodo, simulá los cambios y verificá que tus máquinas virtuales y contenedores vuelvan a funcionar.</p><a class="cta" href="#preparar">Empezar la guía ↓</a></div>
+</div></header>
+<div class="wrap layout">
+<nav aria-label="Contenido"><strong>En esta guía</strong><a href="#preparar">Preparación</a><a href="#simular">Simulación</a><a href="#instalar">Instalación</a><a href="#reiniciar">Reinicio y controles</a><a href="#novedades">Novedades de 9.3</a><a href="#fuentes">Documentación</a></nav>
+<main>
+<section id="preparar"><h2><span aria-hidden="true">◇</span> Preparar el nodo</h2><p>Antes de la ventana de mantenimiento, verificá que tus copias de VM y contenedores estén disponibles fuera del nodo. Guardá también la configuración del host y los scripts personalizados. Si tenés montajes externos en contenedores, verificá su respaldo por separado. Abrí la consola del nodo como root y asegurate de tener acceso local o fuera de banda para el reinicio.</p><article><h3>Consultar la versión</h3><p>Muestra la versión de pve-manager y el kernel en ejecución. Esta guía cubre el salto de 9.2.x a 9.3.x dentro de Debian 13 (trixie).</p><div class="terminal"><pre><code>pveversion</code></pre><button class="copy" type="button" aria-label="Copiar consultar la versión">⧉ Copiar</button></div></article><article><h3>Tomar una referencia del estado</h3><p>pvesm lista los almacenamientos, pct los contenedores y qm las máquinas virtuales. Anotá cuáles estaban activos para compararlos tras el reinicio.</p><div class="terminal"><pre><code>pvesm status
+pct list
+qm list</code></pre><button class="copy" type="button" aria-label="Copiar tomar una referencia del estado">⧉ Copiar</button></div></article></section><section id="simular"><h2><span aria-hidden="true">⌕</span> Consultar y simular</h2><p>Ejecutá cada bloque por separado y leé el resultado antes de continuar.</p><article><h3>Refrescar los índices</h3><p>Consulta los repositorios y descarga sus listas de paquetes. Si aparecen errores, resolvelos antes de seguir. Podés revisar el origen en Nodo → Actualizaciones → Repositorios.</p><div class="terminal"><pre><code>apt update</code></pre><button class="copy" type="button" aria-label="Copiar refrescar los índices">⧉ Copiar</button></div></article><article><h3>Confirmar la versión candidata</h3><p>Installed es la versión instalada y Candidate es la que APT propone instalar. Para esta guía, la candidata debe ser 9.3.x. Si ves una rama distinta, consultá la documentación de esa versión antes de continuar.</p><div class="terminal"><pre><code>apt-cache policy pve-manager</code></pre><button class="copy" type="button" aria-label="Copiar confirmar la versión candidata">⧉ Copiar</button></div></article><article><h3>Simular la actualización</h3><p>La opción -s muestra los cambios previstos sin aplicarlos. Revisá Upgrading, Installing y Removing. Si propone quitar proxmox-ve o pve-manager, detenete y revisá los repositorios y dependencias.</p><div class="terminal"><pre><code>apt -s dist-upgrade</code></pre><button class="copy" type="button" aria-label="Copiar simular la actualización">⧉ Copiar</button></div></article></section><section id="instalar"><h2><span aria-hidden="true">⇩</span> Instalar la actualización</h2><p>Continuá cuando tengas backups verificados y hayas revisado la simulación.</p><article><h3>Aplicar los cambios</h3><p>Instala las actualizaciones y resuelve dependencias. Compará el resumen con la simulación antes de confirmar. Si APT pregunta por un archivo de configuración personalizado, revisá las diferencias antes de elegir. Esperá hasta que vuelva el prompt.</p><div class="terminal"><pre><code>apt dist-upgrade</code></pre><button class="copy" type="button" aria-label="Copiar aplicar los cambios">⧉ Copiar</button></div></article><article><h3>Revisar los paquetes</h3><p>Detecta paquetes incompletos o pendientes de configurar. Una salida vacía es lo esperado.</p><div class="terminal"><pre><code>dpkg --audit</code></pre><button class="copy" type="button" aria-label="Copiar revisar los paquetes">⧉ Copiar</button></div></article><article><h3>Comprobar el arranque</h3><p>Muestra el modo de arranque y el estado de las particiones EFI administradas por Proxmox, si existen. En ese esquema, verificá que aparezca el kernel nuevo. Si hubo errores de GRUB o tu instalación usa otro esquema, revisá el gestor de arranque correspondiente antes de reiniciar.</p><div class="terminal"><pre><code>proxmox-boot-tool status</code></pre><button class="copy" type="button" aria-label="Copiar comprobar el arranque">⧉ Copiar</button></div></article></section><section id="reiniciar"><h2><span aria-hidden="true">↻</span> Reiniciar y comprobar</h2><p>El reinicio interrumpe temporalmente las VM y los contenedores. Hacelo durante la ventana de mantenimiento y después de revisar los mensajes de la instalación.</p><article><h3>Reiniciar el nodo</h3><p>Solicita un reinicio ordenado. La sesión se desconectará y podrás volver a entrar cuando el nodo arranque.</p><div class="terminal"><pre><code>systemctl reboot</code></pre><button class="copy" type="button" aria-label="Copiar reiniciar el nodo">⧉ Copiar</button></div></article><article><h3>Verificar la versión y el kernel</h3><p>pveversion debe mostrar pve-manager/9.3.x. uname -r confirma el kernel que realmente arrancó. Comparalo con el kernel instalado, ya que su número puede variar según la revisión.</p><div class="terminal"><pre><code>pveversion
+uname -r</code></pre><button class="copy" type="button" aria-label="Copiar verificar la versión y el kernel">⧉ Copiar</button></div></article><article><h3>Confirmar que volvieron los servicios</h3><p>Verificá los almacenamientos y compará las VM y los contenedores con tu referencia inicial. Probá el acceso a las aplicaciones y a sus datos externos desde un cliente.</p><div class="terminal"><pre><code>pvesm status
+pct list
+qm list</code></pre><button class="copy" type="button" aria-label="Copiar confirmar que volvieron los servicios">⧉ Copiar</button></div></article><article><h3>Diagnosticar invitados detenidos</h3><p>El primer comando muestra el estado del servicio de arranque de invitados. El segundo lee sus últimos 60 registros del arranque actual. Si un invitado sigue detenido, revisá su opción Iniciar al arranque y el estado de los montajes que necesita.</p><div class="terminal"><pre><code>systemctl status pve-guests.service --no-pager -l
+journalctl -b -u pve-guests.service --no-pager -n 60</code></pre><button class="copy" type="button" aria-label="Copiar diagnosticar invitados detenidos">⧉ Copiar</button></div></article></section>
+<section id="novedades" aria-labelledby="titulo-novedades">
+<h2 id="titulo-novedades"><span aria-hidden="true">✦</span> Qué trae Proxmox VE 9.3</h2>
+<p>Publicado el 25 de noviembre de 2026. Esta sección explica las funciones que muestra la demostración y añade contexto de las notas oficiales. Los ejemplos describen entornos ficticios.</p>
+<article><h3>⌁ Red de gestión desde el instalador</h3>
+<p>En una instalación nueva podés configurar un <strong>bond</strong>, una <strong>VLAN de gestión</strong> o ambos. El bond agrupa interfaces físicas en una interfaz lógica. Por ejemplo, con un bond activo/pasivo podés usar un puerto principal y otro de respaldo. La VLAN etiqueta el tráfico de gestión para ubicarlo en su propio segmento.</p>
+<p>Está disponible en el instalador gráfico, en modo texto y en instalaciones automatizadas. Si usás una VLAN etiquetada, los puertos del switch deben transportar esa VLAN. Las opciones se aplican al instalar un nodo nuevo. La actualización por APT de esta guía conserva la configuración de red existente en el flujo habitual.</p></article>
+<article><h3>☷ Registros del sistema, accesos e historial APT</h3>
+<ul><li><strong>System Log.</strong> Permite filtrar eventos por intervalo, prioridad, identificador o unidad. Por ejemplo, si un contenedor no arrancó, buscá los mensajes del servicio correspondiente dentro de la hora del reinicio.</li>
+<li><strong>API Access Log.</strong> Muestra las solicitudes recibidas por la interfaz de gestión y la API, con estadísticas para revisar errores y orígenes que aparecen repetidamente. Es un registro de solicitudes web. Para accesos SSH, consultá el registro de ese servicio.</li>
+<li><strong>APT History.</strong> Lista transacciones de paquetes y permite comparar versiones anteriores y nuevas. Usalo para identificar qué cambió cuando un comportamiento aparece después de una actualización.</li></ul></article>
+<article><h3>▤ SAN y multipath desde la interfaz web</h3>
+<p>Una <strong>SAN</strong> entrega almacenamiento en bloques por red o por una infraestructura dedicada. Cada <strong>LUN</strong> es una unidad lógica que la cabina presenta como un disco a los nodos. Con <strong>multipath</strong>, varias rutas hacia ese mismo disco se agrupan en un dispositivo lógico. Si un enlace falla y queda una ruta operativa, el nodo puede seguir accediendo al dispositivo.</p>
+<p>En <strong>Datacenter → SAN</strong> podés revisar las rutas de las LUN a escala de clúster. La vista SAN de cada nodo muestra sus LUN, sus rutas, su uso y sus sesiones iSCSI activas. Un asistente configura el multipath y prepara LVM compartido sobre iSCSI, Fibre Channel o NVMe over Fabrics. Por ejemplo, permite verificar qué nodos ven un disco compartido y por qué rutas llegan a él.</p></article>
+<article><h3>▣ Snapshots en LVM y plugins de almacenamiento</h3>
+<p>Los <strong>snapshots como cadenas de volúmenes</strong> pasan a tener soporte para producción en LVM con aprovisionamiento grueso, incluido LVM compartido en SAN iSCSI y Fibre Channel. La opción se habilita en la configuración avanzada del almacenamiento. El mecanismo registra los cambios posteriores al snapshot en otro volumen vinculado, lo que permite volver a un estado anterior. Los snapshots comparten la dependencia del almacenamiento original. Conservá copias externas para recuperarte si falla la cabina.</p>
+<p>Los <strong>plugins de terceros</strong> instalados también pueden aparecer en el menú de alta de almacenamiento. La interfaz genera los campos a partir de la configuración que declara cada plugin y oculta campos sensibles como claves y contraseñas. Esto facilita configurar integraciones desde <strong>Datacenter → Storage</strong>.</p></article>
+<article><h3>⌘ SDN, VRF y WireGuard</h3>
+<p>Una zona SDN de tipo <strong>Simple</strong> puede usar una <strong>VRF</strong> dedicada con su propia tabla de rutas estáticas. Por ejemplo, dos segmentos de laboratorio pueden tener rutas distintas sin agregarlas a la tabla principal del host. La VRF organiza el enrutamiento. Definí el filtrado de tráfico con las reglas de firewall que correspondan.</p>
+<p>Los <strong>fabrics WireGuard</strong> muestran el estado de interfaces y pares en la interfaz de gestión. Esto ayuda a ubicar qué lado del túnel revisar cuando falla la conectividad entre nodos.</p></article>
+<article><h3>◉ Notificaciones con reglas anidadas</h3>
+<p>El editor en árbol permite agrupar condiciones, combinarlas o invertirlas y moverlas con arrastrar y soltar. Podés usar criterios como tipo de evento, gravedad y franja horaria.</p>
+<p>Ejemplo ficticio. Configurá una regla para avisar de actualizaciones informativas de lunes a viernes durante el horario laboral y otra condición que envíe errores críticos de backup a cualquier hora. La novedad de 9.3 es combinar esas condiciones en una estructura anidada desde la interfaz.</p></article>
+<article><h3>↔ Identidad de invitados y mantenimiento HA</h3>
+<p><strong>Identidad persistente.</strong> Las VM y los contenedores reciben una identidad que se conserva al migrar, respaldar o restaurar, incluso si se restaura en otro clúster con un VMID diferente. Las herramientas compatibles pueden relacionar el invitado restaurado con el original aunque cambie su número visible.</p>
+<p><strong>Mantenimiento de alta disponibilidad.</strong> El panel de HA permite activar o desactivar el modo mantenimiento de un nodo. También está disponible mediante la API. En un clúster con HA configurada, esto ayuda a preparar la intervención y el traslado de los recursos gestionados por HA de acuerdo con las reglas y los recursos disponibles.</p></article>
+<article><h3>⚙ Plataforma, Ceph y entornos sin Internet</h3>
+<ul><li><strong>Base.</strong> Debian 13.8 «Trixie», QEMU 11.1 para virtualización, LXC 7.0 para contenedores y OpenZFS 2.4 para almacenamiento ZFS. Linux <strong>7.0</strong> sigue siendo el kernel estable predeterminado. Linux <strong>7.3</strong> está disponible como opción voluntaria.</li>
+<li><strong>Ceph.</strong> Tentacle 20.2 es la opción estable recomendada para nuevas instalaciones de Ceph y Umbrella 21.2 se ofrece como vista previa tecnológica. La actualización de Ceph sigue su propio procedimiento y depende de la versión de partida del clúster.</li>
+<li><strong>Proxmox Offline Mirror 0.8.</strong> Para redes aisladas, incorpora limpieza automática de snapshots del repositorio, enlaces al snapshot más reciente y sincronización de paquetes en paralelo con menor uso de memoria.</li></ul></article>
+<p>Fuente técnica de la sección: <a href="https://www.proxmox.com/en/about/company-details/press-releases/proxmox-virtual-environment-9-3">anuncio oficial</a> y <a href="https://pve.proxmox.com/wiki/Roadmap#Proxmox_VE_9.3">notas de la versión 9.3</a>.</p>
+</section>
+
+<section id="fuentes"><h2><span aria-hidden="true">↗</span> Documentación oficial</h2><ul>
+<li><a href="https://forum.proxmox.com/threads/proxmox-virtual-environment-9-3-released.187800/">Anuncio de Proxmox VE 9.3 y actualización desde 9.2</a></li>
+<li><a href="https://pve.proxmox.com/pve-docs/pve-admin-guide.pdf">Manual de administración de Proxmox VE</a></li>
+<li><a href="https://pve.proxmox.com/wiki/Package_Repositories">Repositorios de paquetes</a></li>
+</ul></section>
+</main></div>
+<footer><div class="wrap">Guía comunitaria · Proxmox es una marca registrada de Proxmox Server Solutions GmbH.</div></footer>
+<p id="status" role="status" aria-live="polite"></p>
+<script>
+'use strict';
+const status = document.getElementById('status');
+let statusTimer;
+
+function announce(message) {
+  clearTimeout(statusTimer);
+  status.textContent = message;
+  statusTimer = setTimeout(() => { status.textContent = ''; }, 4200);
+}
+
+async function copyText(value) {
+  if (!value.trim()) {
+    announce('El resultado está vacío.');
+    return;
+  }
+  try {
+    await navigator.clipboard.writeText(value);
+    announce('Copiado al portapapeles.');
+    return;
+  } catch {
+    const previous = document.activeElement;
+    const buffer = document.createElement('textarea');
+    buffer.value = value;
+    buffer.setAttribute('aria-label', 'Texto preparado para copiar');
+    buffer.readOnly = true;
+    status.append(buffer);
+    buffer.select();
+    let copied = false;
+    try { copied = document.execCommand('copy'); } catch {}
+    buffer.remove();
+    previous?.focus();
+    announce(copied ? 'Copiado al portapapeles.' : 'Seleccioná el texto y copialo con Ctrl+C o Cmd+C.');
+  }
+}
+
+document.querySelectorAll('.copy').forEach((button) => {
+  button.addEventListener('click', () => copyText(button.previousElementSibling.textContent));
+});
+</script>
+</body>
+</html>
